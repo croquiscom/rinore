@@ -1,10 +1,10 @@
-import os from 'os';
-import repl from 'repl';
-import vm from 'vm';
+import os from 'node:os';
+import repl from 'node:repl';
+import vm from 'node:vm';
 import { diffLines } from 'diff';
-import rinore_context from './context.cjs';
+import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
-import { RinoreOptions } from './types.js';
+import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
 
 const nodeModules = [
@@ -142,7 +142,7 @@ function replaceCompleter(replServer: any, accumulatedCode: { input: string; out
         replServer.output.write(`${result[1]}(\u001b[35m${RegExp.$1}\u001b[39m)\r\n`);
         callback(error, [[result[1]], result[1]]);
       } else {
-        replServer.eval(result[1], replServer.context, 'repl_complete', (e?: any, object?: any) => {
+        replServer.eval(result[1], replServer.context, 'repl_complete', (_e?: any, object?: any) => {
           if (typeof object === 'function') {
             const argsMatch =
               object.toString().match(/^function\s*[^(]*\(\s*([^)]*)\)/m) ??
@@ -180,7 +180,7 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
     }
   }
   for (const key in rinore_context.context) {
-    if (Object.prototype.hasOwnProperty.call(rinore_context.context, key)) {
+    if (Object.hasOwn(rinore_context.context, key)) {
       if (imported.indexOf(key) < 0) {
         accumulatedCode.input += `declare var ${key}: any;\n`;
       }
@@ -191,7 +191,6 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
 }
 
 export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!register) {
     throw new Error('Please install ts-node module');
   }
@@ -204,7 +203,6 @@ export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
     historySize: 1000,
     input: rinoreOptions.input,
     output: rinoreOptions.output,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     prompt: rinoreOptions.prompt || 'rinore> ',
     terminal: rinoreOptions.terminal,
   };
@@ -227,7 +225,6 @@ export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
       replServer.displayPrompt();
     },
   });
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   setupHistory(replServer, rinoreOptions.historyFile || '.rinore_history_ts', 1000);
   rinore_context.setupContext(replServer);
   if (getMajorNodeVersion() >= 12) {

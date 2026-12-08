@@ -1,20 +1,21 @@
+import { describe, test } from 'vitest';
 import { testSimpleJavascript as testSimple } from '../util.js';
 
 export default () => {
   describe('basic', () => {
-    it('simple expression', () => {
+    test('simple expression', () => {
       return testSimple(['1+2'], ['3']);
     });
 
-    it('multiple statement', () => {
+    test('multiple statement', () => {
       return testSimple(['a = 10', 'a * 2'], ['10', '20']);
     });
 
-    it('use Node.js default modules', () => {
+    test('use Node.js default modules', () => {
       return testSimple(["path.extname('index.html')"], ["'.html'"]);
     });
 
-    it('define function and call', () => {
+    test('define function and call', () => {
       const expressionList = ['sum = (a, b) => a + b', 'sum(3, 8)'];
       const expectedList = ['[Function: sum]', '11'];
       return testSimple(expressionList, expectedList);

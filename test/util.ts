@@ -1,6 +1,6 @@
-import { spawn } from 'child_process';
-import stream from 'stream';
-import { expect } from 'chai';
+import { spawn } from 'node:child_process';
+import stream from 'node:stream';
+import { expect } from 'vitest';
 import * as rinore from '../src/index.js';
 
 function testSimple(language: string, expressionList: string[], expectedList: string[]): Promise<void> {
@@ -18,7 +18,7 @@ function testSimple(language: string, expressionList: string[], expectedList: st
   const logs: string[] = [];
   const output = new stream.Writable({
     objectMode: true,
-    write(chunk: string, encoding, callback) {
+    write(chunk: string, _encoding, callback) {
       if (chunk === 'rinore> ') {
         if (expressionList.length > 0) {
           input.push(`${expressionList.shift()}\n`);
@@ -39,7 +39,7 @@ function testSimple(language: string, expressionList: string[], expectedList: st
     output,
   });
   return waitOutput.then(() => {
-    expect(logs).to.eql(expectedList);
+    expect(logs).toEqual(expectedList);
   });
 }
 
@@ -96,7 +96,7 @@ function testSpawn(
   });
 
   return waitOutput.then(() => {
-    expect(logs).to.eql(expectedList);
+    expect(logs).toEqual(expectedList);
   });
 }
 
@@ -145,7 +145,7 @@ function testComplete(
   const logs: string[] = [];
   const output = new stream.Writable({
     objectMode: true,
-    write(chunk: string, encoding, callback) {
+    write(chunk: string, _encoding, callback) {
       if (chunk === 'rinore> ') {
         if (runList.length > 0) {
           input.push(`${runList.shift()}\n`);
@@ -181,8 +181,8 @@ function testComplete(
       });
     })
     .then((result) => {
-      expect(result).to.eql(expectedResult);
-      expect(logs).to.eql(expectedOutput);
+      expect(result).toEqual(expectedResult);
+      expect(logs).toEqual(expectedOutput);
     });
 }
 

@@ -1,10 +1,10 @@
-import net from 'net';
-import repl from 'repl';
+import net from 'node:net';
+import type repl from 'node:repl';
 import yargs from 'yargs';
 import { start as startCoffeeScript } from './coffeescript.js';
-import rinore_context from './context.cjs';
+import * as rinore_context from './context.js';
 import { start as startJavascript } from './javascript.js';
-import { RinoreOptions } from './types.js';
+import type { RinoreOptions } from './types.js';
 import { start as startTypescript } from './typescript.js';
 
 function createArgvParser() {
@@ -49,11 +49,8 @@ function startInternal(options: RinoreOptions): repl.REPLServer {
 
 export const start = (options: RinoreOptions = {}): repl.REPLServer => {
   const argv = createArgvParser().parseSync([]);
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   options.historyFile = options.historyFile || argv.historyFile;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   options.language = options.language || argv.language;
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   options.prompt = options.prompt || argv.prompt;
   return startInternal(options);
 };
@@ -101,4 +98,5 @@ export const startCLI = async (): Promise<void> => {
 };
 
 const context = rinore_context.context;
+
 export { context };

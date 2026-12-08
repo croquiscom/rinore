@@ -1,7 +1,7 @@
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import repl from 'repl';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type repl from 'node:repl';
 
 export function setupHistory(replServer: repl.REPLServer, historyFile: string, historySize: number): void {
   fs.mkdirSync(path.join(os.homedir(), '.rinore'), { mode: 0o755, recursive: true });
@@ -10,7 +10,7 @@ export function setupHistory(replServer: repl.REPLServer, historyFile: string, h
     // no change
   } else if (historyFile.startsWith('.')) {
     // move old style history file to new path (~/.rinore)
-    const newHistoryFile = '.rinore/' + historyFile.replace(/^\./, '');
+    const newHistoryFile = `.rinore/${historyFile.replace(/^\./, '')}`;
     if (
       fs.existsSync(path.join(os.homedir(), historyFile)) &&
       !fs.existsSync(path.join(os.homedir(), newHistoryFile))
@@ -19,7 +19,7 @@ export function setupHistory(replServer: repl.REPLServer, historyFile: string, h
     }
     historyFile = newHistoryFile;
   } else {
-    historyFile = '.rinore/' + historyFile;
+    historyFile = `.rinore/${historyFile}`;
   }
 
   historyFile = path.join(os.homedir(), historyFile);

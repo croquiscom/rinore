@@ -11,6 +11,8 @@
     "moduleResolution": "NodeNext",
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "allowJs": true
+    "allowJs": true,
+    "types": ["node"],
+    "rootDir": "."
   }
 }

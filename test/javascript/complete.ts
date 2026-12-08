@@ -1,9 +1,10 @@
-import rinore_context from '../../src/context.cjs';
+import { afterEach, beforeEach, describe, test } from 'vitest';
+import * as rinore_context from '../../src/context.js';
 import { testCompleteJavascript as testComplete } from '../util.js';
 
 export default () => {
   describe('complete', () => {
-    it('basic', () => {
+    test('basic', () => {
       const runList: string[] = [];
       const code = 'console.lo';
       const expectedResult: [string[], string] = [['console.log'], 'console.lo'];
@@ -11,7 +12,7 @@ export default () => {
       return testComplete(runList, code, expectedResult, expectedOutput);
     });
 
-    it('own code', () => {
+    test('own code', () => {
       const runList: string[] = ['function addTwo(v) { return v+2; }', 'function addThree(v) { return v+3; }'];
       const code = 'ad';
       const expectedResult: [string[], string] = [['addThree', 'addTwo'], 'ad'];
@@ -29,7 +30,7 @@ export default () => {
           rinore_context.clearContext();
         });
 
-        it('JavaScript function declaration', async () => {
+        test('JavaScript function declaration', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcJsDecl';
@@ -38,7 +39,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('JavaScript function expression', async () => {
+        test('JavaScript function expression', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_expr:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcJsExpr';
@@ -47,7 +48,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('JavaScript arrow function', async () => {
+        test('JavaScript arrow function', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_arrow:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcJsArrow';
@@ -56,7 +57,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('CoffeeScript function', async () => {
+        test('CoffeeScript function', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/coffee_func:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcCoffee';
@@ -65,7 +66,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('TypeScript function declaration', async () => {
+        test('TypeScript function declaration', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/ts_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcTsDecl';
@@ -74,7 +75,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('TypeScript function expression', async () => {
+        test('TypeScript function expression', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/ts_func_expr:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcTsExpr';
@@ -83,7 +84,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('TypeScript arrow function', async () => {
+        test('TypeScript arrow function', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/ts_func_arrow:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcTsArrow';
@@ -92,7 +93,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('TypeScript class method', async () => {
+        test('TypeScript class method', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/ts_class_method:*`], { silent: true });
           const runList: string[] = ['instance = new TsClass()'];
           const code = 'instance.method';
@@ -111,7 +112,7 @@ export default () => {
           rinore_context.clearContext();
         });
 
-        it('with open parentheses', async () => {
+        test('with open parentheses', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcJsDecl(';
@@ -120,7 +121,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('with extra space', async () => {
+        test('with extra space', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'funcJsDecl ';
@@ -129,7 +130,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('inside expression', async () => {
+        test('inside expression', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'console.log(funcJsDecl';
@@ -148,7 +149,7 @@ export default () => {
           rinore_context.clearContext();
         });
 
-        it('no character at the end', () => {
+        test('no character at the end', () => {
           const runList: string[] = [];
           const code = 'fs.readFile';
           const expectedResult: [string[], string] = [['fs.readFile', 'fs.readFileSync'], 'fs.readFile'];
@@ -156,7 +157,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('with open parentheses', () => {
+        test('with open parentheses', () => {
           const runList: string[] = [];
           const code = 'fs.readFile(';
           const expectedResult: [string[], string] = [['fs.readFile'], 'fs.readFile'];
@@ -167,7 +168,7 @@ export default () => {
           return testComplete(runList, code, expectedResult, expectedOutput);
         });
 
-        it('with extra space', async () => {
+        test('with extra space', async () => {
           await rinore_context.loadModules([`${__dirname}/../samples/js_func_decl:*`], { silent: true });
           const runList: string[] = [];
           const code = 'fs.readFile ';

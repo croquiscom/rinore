@@ -16,22 +16,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      # installs Node.js from .nvmrc and pnpm from packageManager, then runs pnpm install --frozen-lockfile
+      - name: Setup pnpm
+        uses: pnpm/setup@v3
         with:
-          node-version: '24'
-
-      - name: Install packages
-        run: npm ci
+          cache: true
+          require-lockfile: true
 
       - name: Run test
-        run: npm run test
+        run: pnpm test
 
       - name: Check file changes
         run: |
-          npm run build
-          npx prettier --version
-          npx prettier --check . || exit 100
+          pnpm run build
           git status --short
           git diff
           git diff --quiet

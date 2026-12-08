@@ -1,10 +1,11 @@
-import fs from 'fs';
-import path from 'path';
-import repl from 'repl';
-import { pathToFileURL } from 'url';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type repl from 'node:repl';
+import { pathToFileURL } from 'node:url';
 import _ from 'lodash';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+const require = createRequire(import.meta.url);
 const watch = require('node-watch');
 
 export const context: Record<string, any> = {};
@@ -14,7 +15,7 @@ const activeReplServers: repl.REPLServer[] = [];
 
 export function setupContext(replServer: repl.REPLServer): void {
   for (const key in context) {
-    if (Object.prototype.hasOwnProperty.call(context, key)) {
+    if (Object.hasOwn(context, key)) {
       replServer.context[key] = context[key];
     }
   }
@@ -30,7 +31,7 @@ export function setupContext(replServer: repl.REPLServer): void {
 function resetupContext() {
   for (const replServer of activeReplServers) {
     for (const key in context) {
-      if (Object.prototype.hasOwnProperty.call(context, key)) {
+      if (Object.hasOwn(context, key)) {
         replServer.context[key] = context[key];
       }
     }
@@ -57,7 +58,7 @@ async function loadModule(moduleToLoad: string, name: string, local: boolean) {
   if (!name) {
     name = _.camelCase(path.parse(moduleToLoad).name);
   }
-  let loaded;
+  let loaded: Record<string, any>;
   try {
     loaded = await import(require.resolve(moduleToLoad, { paths: [process.cwd()] }));
   } catch (e: any) {
@@ -88,7 +89,7 @@ async function loadModule(moduleToLoad: string, name: string, local: boolean) {
   const members: string[] = [];
   if (name === '*') {
     for (const key in loaded) {
-      if (Object.prototype.hasOwnProperty.call(loaded, key)) {
+      if (Object.hasOwn(loaded, key)) {
         context[key] = loaded[key];
         members.push(key);
       }
@@ -148,7 +149,7 @@ async function loadModule(moduleToLoad: string, name: string, local: boolean) {
           }
           if (name === '*') {
             for (const key in reloaded) {
-              if (Object.prototype.hasOwnProperty.call(reloaded, key)) {
+              if (Object.hasOwn(reloaded, key)) {
                 context[key] = reloaded[key];
               }
             }
@@ -169,9 +170,8 @@ async function loadModule(moduleToLoad: string, name: string, local: boolean) {
 
 export async function loadModules(modulesToLoad: string[], options = { silent: false }): Promise<void> {
   const cwd = process.cwd();
-  for (let moduleToLoad of modulesToLoad) {
-    let name = '';
-    [moduleToLoad, name] = splitModuleName(moduleToLoad);
+  for (const entry of modulesToLoad) {
+    const [moduleToLoad, name] = splitModuleName(entry);
     if (!options.silent) {
       if (name) {
         console.log(`Loading module '${moduleToLoad}' as '${name}'...`);

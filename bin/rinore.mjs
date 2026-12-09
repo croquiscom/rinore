@@ -11,8 +11,9 @@ if (process.env.NODE_ENV === 'test') {
   } catch {
     // it is ok that tsx does not exist
   }
+  const { withoutDeprecation } = await import('../lib/warning_utils.mjs');
   try {
-    await import('ts-node/esm/transpile-only');
+    await withoutDeprecation('DEP0180', () => import('ts-node/esm/transpile-only'));
   } catch {
     // it is ok that ts-node does not exist
   }

@@ -1,4 +1,5 @@
 import { resolveTsCompiler } from './ts_compiler.mjs';
+import { withoutDeprecation } from './warning_utils.mjs';
 
 let CoffeeScript;
 try {
@@ -11,7 +12,9 @@ let TsNodeEsmHooks;
 try {
   const TsNode = await import('ts-node');
   const { compiler } = resolveTsCompiler();
-  TsNodeEsmHooks = TsNode.createEsmHooks(TsNode.register({ transpileOnly: true, compiler }));
+  TsNodeEsmHooks = await withoutDeprecation('DEP0180', async () =>
+    TsNode.createEsmHooks(TsNode.register({ transpileOnly: true, compiler })),
+  );
 } catch {
   /* ignore */
 }

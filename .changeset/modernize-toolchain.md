@@ -12,4 +12,4 @@ Breaking changes:
 - Requires Node.js 22.13 or later (`engines.node`). Node.js 20 reached end of life, and 22.13 is the first version with `module.stripTypeScriptTypes`.
 - The internal module `lib/context.cjs` is now an ES module, `lib/context.js`. Import `context` from `rinore` instead of the internal file.
 
-Other changes: update dependencies and drop `bluebird` in favor of the built-in `Promise`.
+Other changes: update dependencies, drop `bluebird` in favor of the built-in `Promise`, and hide the `fs.Stats` deprecation warning (DEP0180) that ts-node prints at startup.

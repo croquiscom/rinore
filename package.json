@@ -4,7 +4,7 @@
   "description": "Rich Node.js REPL",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "packageManager": "pnpm@12.26.0",
   "repository": {

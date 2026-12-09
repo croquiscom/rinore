@@ -1,3 +1,5 @@
+import { resolveTsCompiler } from './ts_compiler.mjs';
+
 let CoffeeScript;
 try {
   CoffeeScript = await import('coffeescript');
@@ -8,7 +10,8 @@ try {
 let TsNodeEsmHooks;
 try {
   const TsNode = await import('ts-node');
-  TsNodeEsmHooks = TsNode.createEsmHooks(TsNode.register({ transpileOnly: true }));
+  const { compiler } = resolveTsCompiler();
+  TsNodeEsmHooks = TsNode.createEsmHooks(TsNode.register({ transpileOnly: true, compiler }));
 } catch {
   /* ignore */
 }

@@ -46,6 +46,14 @@ rinore> path.extname('index.html')
 '.html'
 ```
 
+TypeScript mode uses [ts-node](https://github.com/TypeStrong/ts-node), so install `ts-node` in your project.
+TypeScript 7 does not ship the JavaScript API that ts-node needs.
+If your project uses TypeScript 7, also install `@typescript/typescript6` and Rinore will use it for ts-node.
+
+```
+$ npm install --save-dev ts-node @typescript/typescript6
+```
+
 ## Load modules
 
 Use '-r' or '--require' to load modules:

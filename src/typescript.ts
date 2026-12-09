@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { diffLines } from 'diff';
 import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
+import { resolveTsCompiler } from './ts_compiler.mjs';
 import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
 
@@ -41,14 +42,15 @@ let register: {
   compile(code: string, fileName: string, lineOffset?: number): string;
   getTypeInfo(code: string, fileName: string, position: number): { name: string; comment: string };
 };
+const { compiler, warning: compiler_warning } = resolveTsCompiler();
 if (process.env.RINORE_UNIT_TEST !== 'true') {
   try {
-    register = (await import('ts-node')).register();
+    register = (await import('ts-node')).register({ compiler });
   } catch {
     /* ignore */
   }
 } else {
-  register = (await import('ts-node')).create();
+  register = (await import('ts-node')).create({ compiler });
 }
 
 function createTsEval(accumulatedCode: { input: string; output: string }) {
@@ -192,7 +194,7 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
 
 export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
   if (!register) {
-    throw new Error('Please install ts-node module');
+    throw new Error(compiler_warning ?? 'Please install ts-node module');
   }
   const accumulatedCode = {
     input: '',

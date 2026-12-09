@@ -28,6 +28,11 @@ function createArgvParser() {
       description: 'the name of the history file',
       string: true,
     })
+    .option('type-check', {
+      boolean: true,
+      default: true,
+      description: 'TypeScript only. Check types with ts-node. --no-type-check strips types without checking',
+    })
     .option('listen', {
       description: 'listen on port instead of starting REPL',
       number: true,
@@ -52,6 +57,7 @@ export const start = (options: RinoreOptions = {}): repl.REPLServer => {
   options.historyFile = options.historyFile || argv.historyFile;
   options.language = options.language || argv.language;
   options.prompt = options.prompt || argv.prompt;
+  options.typeCheck = options.typeCheck ?? argv.typeCheck;
   return startInternal(options);
 };
 
@@ -69,6 +75,7 @@ export const startCLI = async (): Promise<void> => {
         output: socket,
         prompt: argv.prompt,
         terminal: true,
+        typeCheck: argv.typeCheck,
       }).on('exit', () => {
         socket.end();
       });
@@ -89,6 +96,7 @@ export const startCLI = async (): Promise<void> => {
     historyFile: argv.historyFile,
     language: argv.language,
     prompt: argv.prompt,
+    typeCheck: argv.typeCheck,
   }).on('exit', () => {
     // exit CLI process even if there are scheduled works
     setImmediate(() => {

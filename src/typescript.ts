@@ -1,9 +1,11 @@
+import { stripTypeScriptTypes } from 'node:module';
 import os from 'node:os';
 import repl from 'node:repl';
 import vm from 'node:vm';
 import { diffLines } from 'diff';
 import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
+import { start as startJavascript } from './javascript.js';
 import { resolveTsCompiler } from './ts_compiler.mjs';
 import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
@@ -192,9 +194,86 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
   accumulatedCode.input += 'void 0\n';
 }
 
+function stripTypes(cmd: string): string {
+  // like the Node.js REPL, try an object literal before a block
+  if (/^\s*{/.test(cmd) && /}\s*$/.test(cmd)) {
+    try {
+      return stripTypeScriptTypes(`(${cmd})`);
+    } catch {
+      // not an object literal
+    }
+  }
+  return stripTypeScriptTypes(cmd);
+}
+
+/**
+ * Whether stripping failed only because the input is not complete yet (so the REPL should wait for more lines).
+ */
+function isIncompleteInput(cmd: string, error: any): boolean {
+  if (/\beof\b|Unterminated template/i.test(error?.message)) {
+    return true;
+  }
+  try {
+    new vm.Script(cmd);
+  } catch (js_error: any) {
+    return /Unexpected end of input|Unterminated template/.test(js_error?.message);
+  }
+  return false;
+}
+
+/**
+ * Runs TypeScript by stripping types and evaluating the result as JavaScript. No type checking.
+ */
+function startTypeStripping(rinoreOptions: RinoreOptions, notice?: string): repl.REPLServer {
+  if (typeof stripTypeScriptTypes !== 'function') {
+    throw new Error(
+      notice ?? 'TypeScript mode needs Node.js 22.13 or later (to strip types) or ts-node (to check types).',
+    );
+  }
+  if (notice) {
+    (rinoreOptions.output ?? process.stdout).write(`${notice}\n`);
+  }
+  const replServer = startJavascript({
+    ...rinoreOptions,
+    historyFile: rinoreOptions.historyFile || '.rinore_history_ts',
+  });
+  const javascriptEval = replServer.eval;
+  const typeScriptEval: repl.REPLEval = (cmd, context, filename, callback) => {
+    let code: string;
+    try {
+      code = stripTypes(cmd);
+    } catch (error: any) {
+      if (isIncompleteInput(cmd, error)) {
+        // incomplete input: let the REPL wait for more lines
+        callback(new repl.Recoverable(error), undefined);
+      } else {
+        // show only the message, like other syntax errors in the REPL
+        const syntax_error = new SyntaxError(error?.message ?? String(error));
+        syntax_error.stack = `SyntaxError: ${syntax_error.message}`;
+        callback(syntax_error, undefined);
+      }
+      return;
+    }
+    javascriptEval.call(replServer, code, context, filename, callback);
+  };
+  Object.assign(replServer, { eval: typeScriptEval });
+  replServer.defineCommand('type', {
+    help: 'Check the type of a TypeScript identifier (needs type checking)',
+    action: () => {
+      replServer.output.write('Type information is not available without type checking.\n');
+      replServer.displayPrompt();
+    },
+  });
+  return replServer;
+}
+
 export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
+  if (rinoreOptions.typeCheck === false) {
+    return startTypeStripping(rinoreOptions);
+  }
   if (!register) {
-    throw new Error(compiler_warning ?? 'Please install ts-node module');
+    const reason = compiler_warning ?? 'ts-node is not installed.';
+    return startTypeStripping(rinoreOptions, `${reason} Type checking is disabled.`);
   }
   const accumulatedCode = {
     input: '',

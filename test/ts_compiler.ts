@@ -43,7 +43,7 @@ describe('resolveTsCompiler', () => {
     writePackage(project_dir, 'typescript', '7.0.2');
     expect(resolveTsCompiler(project_dir, [project_dir])).toEqual({
       warning:
-        'TypeScript 7.0.2 does not provide the API that ts-node needs. Install @typescript/typescript6 to use TypeScript mode.',
+        'TypeScript 7.0.2 does not provide the API that ts-node needs. Install @typescript/typescript6 to check types.',
     });
   });
 });

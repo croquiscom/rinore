@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, test } from 'vitest';
 import * as rinore_context from '../../src/context.js';
+import type { RinoreOptions } from '../../src/types.js';
 import { testCompleteTypescript as testComplete } from '../util.js';
 
-export default () => {
+export default (options: RinoreOptions = {}) => {
   describe('complete', () => {
     test('basic', () => {
       const runList: string[] = [];
       const code = 'console.lo';
       const expectedResult: [string[], string] = [['console.log'], 'console.lo'];
       const expectedOutput: string[] = [];
-      return testComplete(runList, code, expectedResult, expectedOutput);
+      return testComplete(runList, code, expectedResult, expectedOutput, options);
     });
 
     test('own code', () => {
@@ -20,7 +21,7 @@ export default () => {
       const code = 'ad';
       const expectedResult: [string[], string] = [['addThree', 'addTwo'], 'ad'];
       const expectedOutput: string[] = [];
-      return testComplete(runList, code, expectedResult, expectedOutput);
+      return testComplete(runList, code, expectedResult, expectedOutput, options);
     });
 
     describe.skip('function argument', () => {
@@ -39,7 +40,7 @@ export default () => {
           const code = 'funcJsDecl';
           const expectedResult: [string[], string] = [['funcJsDecl'], 'funcJsDecl'];
           const expectedOutput: string[] = ['funcJsDecl(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('JavaScript function expression', async () => {
@@ -48,7 +49,7 @@ export default () => {
           const code = 'funcJsExpr';
           const expectedResult: [string[], string] = [['funcJsExpr'], 'funcJsExpr'];
           const expectedOutput: string[] = ['funcJsExpr(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('JavaScript arrow function', async () => {
@@ -57,7 +58,7 @@ export default () => {
           const code = 'funcJsArrow';
           const expectedResult: [string[], string] = [['funcJsArrow'], 'funcJsArrow'];
           const expectedOutput: string[] = ['funcJsArrow(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('CoffeeScript function', async () => {
@@ -66,7 +67,7 @@ export default () => {
           const code = 'funcCoffee';
           const expectedResult: [string[], string] = [['funcCoffee'], 'funcCoffee'];
           const expectedOutput: string[] = ['funcCoffee(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('TypeScript function declaration', async () => {
@@ -75,7 +76,7 @@ export default () => {
           const code = 'funcTsDecl';
           const expectedResult: [string[], string] = [['funcTsDecl'], 'funcTsDecl'];
           const expectedOutput: string[] = ['funcTsDecl(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('TypeScript function expression', async () => {
@@ -84,7 +85,7 @@ export default () => {
           const code = 'funcTsExpr';
           const expectedResult: [string[], string] = [['funcTsExpr'], 'funcTsExpr'];
           const expectedOutput: string[] = ['funcTsExpr(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('TypeScript arrow function', async () => {
@@ -93,7 +94,7 @@ export default () => {
           const code = 'funcTsArrow';
           const expectedResult: [string[], string] = [['funcTsArrow'], 'funcTsArrow'];
           const expectedOutput: string[] = ['funcTsArrow(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('TypeScript class method', async () => {
@@ -102,7 +103,7 @@ export default () => {
           const code = 'instance.method';
           const expectedResult: [string[], string] = [['instance.method'], 'instance.method'];
           const expectedOutput: string[] = ['instance.method(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
       });
 
@@ -121,7 +122,7 @@ export default () => {
           const code = 'funcJsDecl(';
           const expectedResult: [string[], string] = [['funcJsDecl'], 'funcJsDecl'];
           const expectedOutput: string[] = ['funcJsDecl(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('with extra space', async () => {
@@ -130,7 +131,7 @@ export default () => {
           const code = 'funcJsDecl ';
           const expectedResult: [string[], string] = [['funcJsDecl'], 'funcJsDecl'];
           const expectedOutput: string[] = ['funcJsDecl(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('inside expression', async () => {
@@ -139,7 +140,7 @@ export default () => {
           const code = 'console.log(funcJsDecl';
           const expectedResult: [string[], string] = [['funcJsDecl'], 'funcJsDecl'];
           const expectedOutput: string[] = ['funcJsDecl(\u001b[35mfoo, bar\u001b[39m)'];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
       });
 
@@ -157,7 +158,7 @@ export default () => {
           const code = 'fs.readFile';
           const expectedResult: [string[], string] = [['fs.readFile', 'fs.readFileSync'], 'fs.readFile'];
           const expectedOutput: string[] = [];
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('with open parentheses', () => {
@@ -170,7 +171,7 @@ export default () => {
           if (process.version.startsWith('v6.')) {
             expectedOutput[0] = expectedOutput[0].replace('callback', 'callback_');
           }
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
 
         test('with extra space', async () => {
@@ -184,7 +185,7 @@ export default () => {
           if (process.version.startsWith('v6.')) {
             expectedOutput[0] = expectedOutput[0].replace('callback', 'callback_');
           }
-          return testComplete(runList, code, expectedResult, expectedOutput);
+          return testComplete(runList, code, expectedResult, expectedOutput, options);
         });
       });
     });

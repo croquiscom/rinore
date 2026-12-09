@@ -5,4 +5,6 @@ export interface RinoreOptions {
     output?: NodeJS.WritableStream;
     terminal?: boolean;
     historyFile?: string;
+    /** TypeScript only. false: strip types without type checking. default: true when ts-node is available */
+    typeCheck?: boolean;
 }

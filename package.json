@@ -4,8 +4,9 @@
   "description": "Rich Node.js REPL",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
+  "packageManager": "pnpm@12.26.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/croquiscom/rinore.git"
@@ -19,16 +20,16 @@
     "url": "https://github.com/croquiscom/rinore/issues"
   },
   "scripts": {
-    "prepublishOnly": "npm run lint && npm run build",
+    "prepublishOnly": "pnpm run lint && pnpm run build",
     "build": "rimraf lib && tsc -p src/tsconfig.build.json",
-    "lint": "eslint .",
+    "lint": "biome check",
+    "format": "biome check --write",
     "test:type": "tsc --noEmit",
-    "test:unit": "RINORE_UNIT_TEST=true mocha -n import=tsx -t 20000 --exit ./test/*.ts",
-    "test": "npm run test:type && npm run lint && npm run test:unit --",
+    "test:unit": "vitest run",
+    "test": "pnpm run test:type && pnpm run lint && pnpm run test:unit",
     "prepare": "husky",
     "changeset": "changeset",
-    "changeset:version": "changeset version && npm install --package-lock-only --ignore-scripts",
-    "release": "npm run lint && npm run build && npm run changeset publish"
+    "release": "pnpm run lint && pnpm run build && changeset publish"
   },
   "bin": {
     "rinore": "./bin/rinore",
@@ -37,41 +38,40 @@
   "main": "./lib/index.js",
   "types": "./lib/index.d.ts",
   "dependencies": {
-    "bluebird": "^3.7.2",
-    "diff": "^8.0.4",
+    "diff": "^9.0.0",
     "lodash": "^4.17.23",
     "node-watch": "^0.7.4",
     "yargs": "^18.0.0"
   },
+  "peerDependencies": {
+    "@typescript/typescript6": "^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@typescript/typescript6": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "@changesets/cli": "^2.30.0",
-    "@croquiscom/eslint-config": "^3.3.0",
-    "@types/bluebird": "^3.5.42",
-    "@types/chai": "^5.2.3",
+    "@biomejs/biome": "2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@types/lodash": "^4.17.24",
-    "@types/mocha": "^10.0.10",
-    "@types/node": "^24.12.0",
+    "@types/node": "^26.6.11",
     "@types/yargs": "^17.0.35",
-    "chai": "^6.2.2",
     "coffeescript": "^2.7.0",
-    "eslint": "^9.39.4",
     "husky": "^9.1.7",
-    "lint-staged": "^16.4.0",
-    "mocha": "^11.7.5",
-    "prettier": "^3.8.1",
+    "lint-staged": "^17.7.0",
     "rimraf": "^6.1.3",
     "ts-node": "^10.9.2",
-    "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
-    "*.{js,ts}": "eslint",
-    "*": "prettier --write --ignore-unknown"
+    "*": "biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
   },
-  "overrides": {
-    "mocha": {
-      "diff": "8.0.4",
-      "serialize-javascript": "7.0.5"
-    }
-  }
+  "files": [
+    "bin",
+    "lib"
+  ]
 }

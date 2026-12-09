@@ -1,9 +1,8 @@
-import os from 'os';
-import nodeRepl from 'repl';
-import Bluebird from 'bluebird';
-import rinore_context from './context.cjs';
+import os from 'node:os';
+import type nodeRepl from 'node:repl';
+import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
-import { RinoreOptions } from './types.js';
+import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
 
 type ReplServer = nodeRepl.REPLServer & { original_eval: nodeRepl.REPLEval };
@@ -30,25 +29,24 @@ function replaceEval(replServer: nodeRepl.REPLServer): ReplServer {
     if (/^\s*([a-zA-Z_$][0-9a-zA-Z_$]*)\s=/.test(cmd)) {
       assignTo = RegExp.$1;
     }
-    const runner = new Bluebird((resolve, reject) => {
-      new_server.original_eval(cmd, context, filename, (error?: any, result?: any) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(result);
-        }
-      });
-    });
-    runner
-      .then((result) => {
-        if (assignTo) {
-          context[assignTo] = result;
-        }
-        callback(null, result);
-      })
-      .catch((error) => {
+    new_server.original_eval(cmd, context, filename, (error?: any, result?: any) => {
+      if (error) {
         callback(error);
-      });
+        return;
+      }
+      // wait for the result if it is a promise
+      Promise.resolve(result).then(
+        (value) => {
+          if (assignTo) {
+            context[assignTo] = value;
+          }
+          callback(null, value);
+        },
+        (rejected) => {
+          callback(rejected);
+        },
+      );
+    });
   };
 
   return Object.assign(new_server, { eval: custom_eval });
@@ -75,7 +73,7 @@ function replaceCompleter(replServer: any) {
         callback(error, result);
         return;
       }
-      replServer.eval(result[1], replServer.context, 'repl', (e?: any, object?: any) => {
+      replServer.eval(result[1], replServer.context, 'repl', (_e?: any, object?: any) => {
         if (typeof object === 'function') {
           const argsMatch =
             object.toString().match(/^function\s*[^(]*\(\s*([^)]*)\)/m) ??
@@ -91,7 +89,6 @@ function replaceCompleter(replServer: any) {
 }
 
 export const start = (rinoreOptions: RinoreOptions): ReplServer => {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (!repl) {
     throw new Error('Please install coffeescript module');
   }
@@ -99,12 +96,10 @@ export const start = (rinoreOptions: RinoreOptions): ReplServer => {
     historyFile: null,
     input: rinoreOptions.input,
     output: rinoreOptions.output,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     prompt: rinoreOptions.prompt || 'rinore> ',
     terminal: rinoreOptions.terminal,
   };
   const replServer = repl.start(options);
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   setupHistory(replServer, rinoreOptions.historyFile || '.rinore_history_cs', 1000);
   rinore_context.setupContext(replServer);
   const new_server = replaceEval(replServer);

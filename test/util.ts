@@ -1,9 +1,15 @@
-import { spawn } from 'child_process';
-import stream from 'stream';
-import { expect } from 'chai';
+import { spawn } from 'node:child_process';
+import stream from 'node:stream';
+import { expect } from 'vitest';
 import * as rinore from '../src/index.js';
+import type { RinoreOptions } from '../src/types.js';
 
-function testSimple(language: string, expressionList: string[], expectedList: string[]): Promise<void> {
+function testSimple(
+  language: string,
+  expressionList: string[],
+  expectedList: string[],
+  options: RinoreOptions = {},
+): Promise<void> {
   let waitOutputResolve: () => void;
   const waitOutput = new Promise<void>((resolve) => {
     waitOutputResolve = resolve;
@@ -18,7 +24,7 @@ function testSimple(language: string, expressionList: string[], expectedList: st
   const logs: string[] = [];
   const output = new stream.Writable({
     objectMode: true,
-    write(chunk: string, encoding, callback) {
+    write(chunk: string, _encoding, callback) {
       if (chunk === 'rinore> ') {
         if (expressionList.length > 0) {
           input.push(`${expressionList.shift()}\n`);
@@ -34,12 +40,13 @@ function testSimple(language: string, expressionList: string[], expectedList: st
   });
 
   rinore.start({
+    ...options,
     input,
     language,
     output,
   });
   return waitOutput.then(() => {
-    expect(logs).to.eql(expectedList);
+    expect(logs).toEqual(expectedList);
   });
 }
 
@@ -51,8 +58,12 @@ export function testSimpleCoffeescript(expressionList: string[], expectedList: s
   return testSimple('coffeescript', expressionList, expectedList);
 }
 
-export function testSimpleTypescript(expressionList: string[], expectedList: string[]): Promise<void> {
-  return testSimple('typescript', expressionList, expectedList);
+export function testSimpleTypescript(
+  expressionList: string[],
+  expectedList: string[],
+  options: RinoreOptions = {},
+): Promise<void> {
+  return testSimple('typescript', expressionList, expectedList, options);
 }
 
 function testSpawn(
@@ -96,7 +107,7 @@ function testSpawn(
   });
 
   return waitOutput.then(() => {
-    expect(logs).to.eql(expectedList);
+    expect(logs).toEqual(expectedList);
   });
 }
 
@@ -130,6 +141,7 @@ function testComplete(
   code: string,
   expectedResult: [string[], string],
   expectedOutput: string[],
+  options: RinoreOptions = {},
 ) {
   let waitOutputResolve: () => void;
   const waitOutput = new Promise<void>((resolve) => {
@@ -145,7 +157,7 @@ function testComplete(
   const logs: string[] = [];
   const output = new stream.Writable({
     objectMode: true,
-    write(chunk: string, encoding, callback) {
+    write(chunk: string, _encoding, callback) {
       if (chunk === 'rinore> ') {
         if (runList.length > 0) {
           input.push(`${runList.shift()}\n`);
@@ -163,6 +175,7 @@ function testComplete(
   });
 
   const repl = rinore.start({
+    ...options,
     input,
     language,
     output,
@@ -181,8 +194,8 @@ function testComplete(
       });
     })
     .then((result) => {
-      expect(result).to.eql(expectedResult);
-      expect(logs).to.eql(expectedOutput);
+      expect(result).toEqual(expectedResult);
+      expect(logs).toEqual(expectedOutput);
     });
 }
 
@@ -209,6 +222,7 @@ export function testCompleteTypescript(
   code: string,
   expectedResult: [string[], string],
   expectedOutput: string[],
+  options: RinoreOptions = {},
 ): Promise<void> {
-  return testComplete('typescript', runList, code, expectedResult, expectedOutput);
+  return testComplete('typescript', runList, code, expectedResult, expectedOutput, options);
 }

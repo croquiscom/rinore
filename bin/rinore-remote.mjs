@@ -1,4 +1,4 @@
-import net from 'net';
+import net from 'node:net';
 
 const argv = process.argv.slice(2);
 if (argv.length === 0) {

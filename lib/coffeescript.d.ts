@@ -1,5 +1,5 @@
-import nodeRepl from 'repl';
-import { RinoreOptions } from './types.js';
+import type nodeRepl from 'node:repl';
+import type { RinoreOptions } from './types.js';
 type ReplServer = nodeRepl.REPLServer & {
     original_eval: nodeRepl.REPLEval;
 };

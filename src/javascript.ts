@@ -1,9 +1,9 @@
-import os from 'os';
-import nodeRepl from 'repl';
-import { inspect } from 'util';
-import rinore_context from './context.cjs';
+import os from 'node:os';
+import nodeRepl from 'node:repl';
+import { inspect } from 'node:util';
+import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
-import { RinoreOptions } from './types.js';
+import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
 
 type ReplServer = nodeRepl.REPLServer & { original_eval: nodeRepl.REPLEval };
@@ -63,7 +63,7 @@ function replaceCompleter(replServer: any) {
         return;
       }
       const expr = `try { ${result[1]} } catch (e) {}`;
-      replServer.eval(expr, replServer.context, 'repl', (e?: any, object?: any) => {
+      replServer.eval(expr, replServer.context, 'repl', (_e?: any, object?: any) => {
         if (typeof object === 'function') {
           const argsMatch =
             object.toString().match(/^function\s*[^(]*\(\s*([^)]*)\)/m) ??
@@ -83,12 +83,10 @@ export const start = (rinoreOptions: RinoreOptions): ReplServer => {
     historySize: 1000,
     input: rinoreOptions.input,
     output: rinoreOptions.output,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     prompt: rinoreOptions.prompt || 'rinore> ',
     terminal: rinoreOptions.terminal,
   };
   const replServer = nodeRepl.start(options);
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   setupHistory(replServer, rinoreOptions.historyFile || '.rinore_history_js', 1000);
   rinore_context.setupContext(replServer);
   const new_server = replaceEval(replServer);

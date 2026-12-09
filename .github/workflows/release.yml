@@ -20,20 +20,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      # installs Node.js from .nvmrc and pnpm from packageManager, then runs pnpm install --frozen-lockfile
+      - name: Setup pnpm
+        uses: pnpm/setup@v3
         with:
-          node-version: '24'
-
-      - name: Install packages
-        run: npm install
+          require-lockfile: true
 
       - name: Create Release Pull Request or Publish to npm
-        uses: changesets/action@v1.5.1
+        uses: changesets/action@v2
         with:
-          version: npm run changeset:version
-          publish: npm run release
-          title: 'chore: release x.y.z'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          createGithubReleases: false
+          version-script: pnpm run changeset version
+          publish-script: pnpm run release
+          pr-title: 'chore: release x.y.z'

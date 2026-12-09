@@ -1,3 +1,4 @@
+import { describe } from 'vitest';
 import case_basic from './javascript/basic.js';
 import case_complete from './javascript/complete.js';
 import case_promise from './javascript/promise.js';

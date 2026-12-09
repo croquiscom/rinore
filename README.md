@@ -46,6 +46,17 @@ rinore> path.extname('index.html')
 '.html'
 ```
 
+TypeScript mode checks types with [ts-node](https://github.com/TypeStrong/ts-node) when it is installed in your project.
+Without ts-node, or with `--no-type-check`, Rinore strips types with Node.js (22.13 or later) and runs the code without checking types.
+Like running `.ts` files with Node.js, only erasable syntax is supported then (no `enum`, for example), and `.type` is not available.
+
+TypeScript 7 does not ship the JavaScript API that ts-node needs.
+To check types in a project that uses TypeScript 7, also install `@typescript/typescript6` and Rinore will use it for ts-node.
+
+```
+$ npm install --save-dev ts-node @typescript/typescript6
+```
+
 ## Load modules
 
 Use '-r' or '--require' to load modules:

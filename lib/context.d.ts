@@ -1,4 +1,4 @@
-import repl from 'repl';
+import type repl from 'node:repl';
 export declare const context: Record<string, any>;
 export declare const modules: Array<{
     module: string;

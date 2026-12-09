@@ -1,10 +1,13 @@
-import os from 'os';
-import repl from 'repl';
-import vm from 'vm';
+import { stripTypeScriptTypes } from 'node:module';
+import os from 'node:os';
+import repl from 'node:repl';
+import vm from 'node:vm';
 import { diffLines } from 'diff';
-import rinore_context from './context.cjs';
+import * as rinore_context from './context.js';
 import { setupHistory } from './history.js';
-import { RinoreOptions } from './types.js';
+import { start as startJavascript } from './javascript.js';
+import { resolveTsCompiler } from './ts_compiler.mjs';
+import type { RinoreOptions } from './types.js';
 import { getMajorNodeVersion } from './utils.js';
 
 const nodeModules = [
@@ -41,14 +44,15 @@ let register: {
   compile(code: string, fileName: string, lineOffset?: number): string;
   getTypeInfo(code: string, fileName: string, position: number): { name: string; comment: string };
 };
+const { compiler, warning: compiler_warning } = resolveTsCompiler();
 if (process.env.RINORE_UNIT_TEST !== 'true') {
   try {
-    register = (await import('ts-node')).register();
+    register = (await import('ts-node')).register({ compiler });
   } catch {
     /* ignore */
   }
 } else {
-  register = (await import('ts-node')).create();
+  register = (await import('ts-node')).create({ compiler });
 }
 
 function createTsEval(accumulatedCode: { input: string; output: string }) {
@@ -142,7 +146,7 @@ function replaceCompleter(replServer: any, accumulatedCode: { input: string; out
         replServer.output.write(`${result[1]}(\u001b[35m${RegExp.$1}\u001b[39m)\r\n`);
         callback(error, [[result[1]], result[1]]);
       } else {
-        replServer.eval(result[1], replServer.context, 'repl_complete', (e?: any, object?: any) => {
+        replServer.eval(result[1], replServer.context, 'repl_complete', (_e?: any, object?: any) => {
           if (typeof object === 'function') {
             const argsMatch =
               object.toString().match(/^function\s*[^(]*\(\s*([^)]*)\)/m) ??
@@ -180,7 +184,7 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
     }
   }
   for (const key in rinore_context.context) {
-    if (Object.prototype.hasOwnProperty.call(rinore_context.context, key)) {
+    if (Object.hasOwn(rinore_context.context, key)) {
       if (imported.indexOf(key) < 0) {
         accumulatedCode.input += `declare var ${key}: any;\n`;
       }
@@ -190,10 +194,86 @@ function setupAccumulatedCodeInput(accumulatedCode: { input: string; output: str
   accumulatedCode.input += 'void 0\n';
 }
 
+function stripTypes(cmd: string): string {
+  // like the Node.js REPL, try an object literal before a block
+  if (/^\s*{/.test(cmd) && /}\s*$/.test(cmd)) {
+    try {
+      return stripTypeScriptTypes(`(${cmd})`);
+    } catch {
+      // not an object literal
+    }
+  }
+  return stripTypeScriptTypes(cmd);
+}
+
+/**
+ * Whether stripping failed only because the input is not complete yet (so the REPL should wait for more lines).
+ */
+function isIncompleteInput(cmd: string, error: any): boolean {
+  if (/\beof\b|Unterminated template/i.test(error?.message)) {
+    return true;
+  }
+  try {
+    new vm.Script(cmd);
+  } catch (js_error: any) {
+    return /Unexpected end of input|Unterminated template/.test(js_error?.message);
+  }
+  return false;
+}
+
+/**
+ * Runs TypeScript by stripping types and evaluating the result as JavaScript. No type checking.
+ */
+function startTypeStripping(rinoreOptions: RinoreOptions, notice?: string): repl.REPLServer {
+  if (typeof stripTypeScriptTypes !== 'function') {
+    throw new Error(
+      notice ?? 'TypeScript mode needs Node.js 22.13 or later (to strip types) or ts-node (to check types).',
+    );
+  }
+  if (notice) {
+    (rinoreOptions.output ?? process.stdout).write(`${notice}\n`);
+  }
+  const replServer = startJavascript({
+    ...rinoreOptions,
+    historyFile: rinoreOptions.historyFile || '.rinore_history_ts',
+  });
+  const javascriptEval = replServer.eval;
+  const typeScriptEval: repl.REPLEval = (cmd, context, filename, callback) => {
+    let code: string;
+    try {
+      code = stripTypes(cmd);
+    } catch (error: any) {
+      if (isIncompleteInput(cmd, error)) {
+        // incomplete input: let the REPL wait for more lines
+        callback(new repl.Recoverable(error), undefined);
+      } else {
+        // show only the message, like other syntax errors in the REPL
+        const syntax_error = new SyntaxError(error?.message ?? String(error));
+        syntax_error.stack = `SyntaxError: ${syntax_error.message}`;
+        callback(syntax_error, undefined);
+      }
+      return;
+    }
+    javascriptEval.call(replServer, code, context, filename, callback);
+  };
+  Object.assign(replServer, { eval: typeScriptEval });
+  replServer.defineCommand('type', {
+    help: 'Check the type of a TypeScript identifier (needs type checking)',
+    action: () => {
+      replServer.output.write('Type information is not available without type checking.\n');
+      replServer.displayPrompt();
+    },
+  });
+  return replServer;
+}
+
 export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  if (rinoreOptions.typeCheck === false) {
+    return startTypeStripping(rinoreOptions);
+  }
   if (!register) {
-    throw new Error('Please install ts-node module');
+    const reason = compiler_warning ?? 'ts-node is not installed.';
+    return startTypeStripping(rinoreOptions, `${reason} Type checking is disabled.`);
   }
   const accumulatedCode = {
     input: '',
@@ -204,7 +284,6 @@ export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
     historySize: 1000,
     input: rinoreOptions.input,
     output: rinoreOptions.output,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
     prompt: rinoreOptions.prompt || 'rinore> ',
     terminal: rinoreOptions.terminal,
   };
@@ -227,7 +306,6 @@ export const start = (rinoreOptions: RinoreOptions): repl.REPLServer => {
       replServer.displayPrompt();
     },
   });
-  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   setupHistory(replServer, rinoreOptions.historyFile || '.rinore_history_ts', 1000);
   rinore_context.setupContext(replServer);
   if (getMajorNodeVersion() >= 12) {
